@@ -69,17 +69,29 @@ static class Program
             using var mutex = new Mutex(true, MutexName, out bool createdNew);
             if (!createdNew) { TrySignalExisting(); return; }
 
+            // capture every unhandled exception (UI thread and background) into fatal.log
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+                WriteFatal("AppDomain.UnhandledException", e.ExceptionObject as Exception);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) => WriteFatal("Application.ThreadException", e.Exception);
+
             ApplicationConfiguration.Initialize();
             Application.Run(new MainForm(args));
         }
         catch (Exception ex)
         {
-            try
-            {
-                Directory.CreateDirectory(AppPaths.Logs);
-                File.AppendAllText(Path.Combine(AppPaths.Logs, "fatal.log"), DateTime.Now + " " + ex + "\r\n");
-            }
-            catch { }
+            WriteFatal("Main", ex);
         }
+    }
+
+    static void WriteFatal(string where, Exception ex)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Logs);
+            var text = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {where}: {ex}\r\n";
+            File.AppendAllText(Path.Combine(AppPaths.Logs, "fatal.log"), text, System.Text.Encoding.UTF8);
+        }
+        catch { }
     }
 }
