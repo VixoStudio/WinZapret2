@@ -1,0 +1,11 @@
+# app data / logs / local journals
+data/
+*.log
+Errors.md
+NewsObnovlenie.md
+# build artifacts
+win/bin/
+win/obj/
+win/pub/
+dist/
+.vs/

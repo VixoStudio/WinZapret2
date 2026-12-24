@@ -1,0 +1,24 @@
+# Telegram
+^t.me
+^telegram.org
+^telegram.me
+^telegra.ph
+^telesco.pe
+# Discord voice path. Chat can work while this host is still blocked.
+latency.discord.media
+# Spotify. Parent names cover their subdomains. No wildcard and no exclude entries.
+^spotify.com
+^scdn.co
+^spotifycdn.com
+^spotifycdn.net
+^pscdn.co
+# Modrinth (моды Minecraft): сайт + API + CDN + лаунчер-файлы
+^modrinth.com
+^api.modrinth.com
+^cdn.modrinth.com
+^meta.modrinth.com
+^launcher-files.modrinth.com
+# Instagram (basic web path; media CDN)
+^instagram.com
+^cdninstagram.com
+^instagr.am

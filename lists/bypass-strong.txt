@@ -1,0 +1,2 @@
+# WinZapret UI: generated active hostlist (bypass toggles). DO NOT EDIT.
+disabled.winzapret.invalid

@@ -1,0 +1,1207 @@
+{
+  "engines": {
+    "classic": {
+      "exe": "winws.exe",
+      "core": "bol-van zapret v72.13"
+    },
+    "lua": {
+      "exe": "winws2.exe",
+      "core": "Flowseal 2.0.0 (winws + Lua)"
+    }
+  },
+  "versions": {
+    "core": "v72.13",
+    "flowseal": "2.0.0",
+    "app": "36.0.0"
+  },
+  "updates": {
+    "flowseal": "https://github.com/Flowseal/zapret-discord-youtube/releases/latest",
+    "bolvan": "https://github.com/bol-van/zapret/releases/latest"
+  },
+  "editableLists": [
+    {
+      "file": "list-general-user.txt",
+      "title": "Свои домены (общий список)"
+    },
+    {
+      "file": "list-exclude-user.txt",
+      "title": "Исключения (домены)"
+    },
+    {
+      "file": "ipset-exclude-user.txt",
+      "title": "Исключения (IP и подсети)"
+    },
+    {
+      "file": "list-extra.txt",
+      "title": "Доп. домены YouTube/Google"
+    },
+    {
+      "file": "bypass-strong.txt",
+      "title": "Приоритетные домены (V72-пресеты)"
+    },
+    {
+      "file": "bypass-active.txt",
+      "title": "Активные домены (V72-пресеты)"
+    },
+    {
+      "file": "tg-ips.txt",
+      "title": "IP Telegram"
+    }
+  ],
+  "always": {
+    "wfTcpAdd": "2053,2083,2087,2096,8443",
+    "wfUdpAdd": "19294-19344,50000-50100",
+    "classic": [
+      [
+        "--filter-udp=19294-19344,50000-50100",
+        "--filter-l7=discord,stun",
+        "--dpi-desync=fake",
+        "--dpi-desync-fake-discord={BIN}ACTIVE_DISCORD_UDP.bin",
+        "--dpi-desync-fake-stun={BIN}ACTIVE_DISCORD_UDP.bin",
+        "--dpi-desync-repeats=6"
+      ],
+      [
+        "--filter-tcp=2053,2083,2087,2096,8443",
+        "--hostlist-domains=discord.media",
+        "--dpi-desync=fake,fakedsplit",
+        "--dpi-desync-repeats=6",
+        "--dpi-desync-fooling=ts",
+        "--dpi-desync-fakedsplit-pattern=0x00",
+        "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin"
+      ]
+    ],
+    "lua": [
+      [
+        "--name=Discord Voice",
+        "--filter-udp=19294-19344,50000-50100",
+        "--filter-l7=discord,stun",
+        "--payload=discord_ip_discovery,stun",
+        "--lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6"
+      ],
+      [
+        "--name=Discord Media",
+        "--filter-tcp=2053,2083,2087,2096,8443",
+        "--hostlist-domains=discord.media",
+        "--payload=tls_client_hello",
+        "--lua-desync=fake:blob=tls_google:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+        "--lua-desync=multisplit"
+      ]
+    ]
+  },
+  "presets": [
+    {
+      "id": "fq-oct26",
+      "name": "FQ Oct26",
+      "engine": "classic",
+      "discordBuiltIn": true,
+      "desc": "Последняя рабочая из авто-подбора старого WinZapret (Flowseal #18162, окт-ноя 2026): hostfakesplit YouTube, fake+fakeddisorder с seqovl-паттернами, ts-fooling",
+      "wf": {
+        "tcp": "80,443,2053,2083,2087,2096,8443",
+        "udp": "443,19294-19344,50000-50100"
+      },
+      "segments": [
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=11",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=19294-19344,50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake",
+          "--dpi-desync-fake-discord={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-fake-stun={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-repeats=6"
+        ],
+        [
+          "--filter-tcp=2053,2083,2087,2096,8443",
+          "--hostlist-domains=discord.media,discord.gg,discord.com",
+          "--dpi-desync=fake,multisplit",
+          "--dpi-desync-split-seqovl=681",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-repeats=8",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}list-youtube.txt",
+          "--ip-id=zero",
+          "--dpi-desync=hostfakesplit",
+          "--dpi-desync-hostfakesplit-mod=host=www.google.com",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-repeats=8"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fake,fakeddisorder",
+          "--dpi-desync-split-seqovl=midsld-4",
+          "--dpi-desync-split-pos=2,midsld+3,sniext+2,endhost-2,midsld-3,host+1,-10",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-repeats=23",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_www_sferum_ru.bin",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_sferum_ru.bin",
+          "--dpi-desync-fake-tls={BIN}stun.bin",
+          "--dpi-desync-fake-tls={BIN}stun2.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_max_ru.bin"
+        ],
+        [
+          "--filter-tcp=80,443,8443",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake,multisplit",
+          "--dpi-desync-split-seqovl=681",
+          "--dpi-desync-split-pos=7",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-repeats=11",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_www_sferum_ru.bin"
+        ]
+      ],
+      "origin": "старый WinZapret"
+    },
+    {
+      "id": "alt13",
+      "name": "ALT13",
+      "engine": "classic",
+      "discordBuiltIn": true,
+      "desc": "Рабочая стратегия старого WinZapret (выбиралась авто-подбором чаще всего: 14+ раз). hostfakesplit + fake,hostfakesplit с ts-fooling",
+      "wf": {
+        "tcp": "80,88,443,5222,2053,2083,2087,2096,8443,25565{GAME_TCP_EXT}",
+        "udp": "443,19294-19344,50000-50100,25565,19132{GAME_UDP_EXT}"
+      },
+      "segments": [
+        [
+          "--filter-tcp=25565",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=25565,19132",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-unknown-udp={BIN}ACTIVE_GAME_UDP.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-google.txt",
+          "--hostlist={LISTS}list-extra.txt",
+          "--hostlist-exclude={LISTS}list-discord-keep.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--hostlist={LISTS}list-extra.txt",
+          "--hostlist-exclude={LISTS}list-discord-keep.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-tcp=80,443,88,5222,8443",
+          "--ipset={LISTS}tg-ips.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--ipset={LISTS}tg-ips.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=11",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=19294-19344,50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake",
+          "--dpi-desync-fake-discord={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-fake-stun={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-repeats=5"
+        ],
+        [
+          "--filter-tcp=2053,2083,2087,2096,8443",
+          "--hostlist-domains=discord.media",
+          "--dpi-desync=fake,multisplit",
+          "--dpi-desync-split-seqovl=681",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-repeats=7",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--dpi-desync=hostfakesplit",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-hostfakesplit-mod=host=www.google.com"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake,hostfakesplit",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-hostfakesplit-mod=host=mail.ru,altorder=1",
+          "--dpi-desync-repeats=5",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_sochi_park.bin",
+          "--dpi-desync-fake-tls={BIN}stun2.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_sochi_park.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=11",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=80,443,8443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake,hostfakesplit",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-hostfakesplit-mod=host=mail.ru,altorder=1",
+          "--dpi-desync-repeats=5",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_sochi_park.bin",
+          "--dpi-desync-fake-tls={BIN}stun2.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_sochi_park.bin"
+        ],
+        [
+          "--filter-tcp={GAME_TCP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake,hostfakesplit",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n4",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-hostfakesplit-mod=host=mail.ru,altorder=1",
+          "--dpi-desync-repeats=5",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_sochi_park.bin",
+          "--dpi-desync-fake-tls={BIN}stun2.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_sochi_park.bin",
+          "--dpi-desync-fake-unknown={BIN}tls_clienthello_sochi_park.bin",
+          "--dpi-desync-fake-unknown={BIN}stun2.bin",
+          "SKIP_IF_NO_GAME_TCP"
+        ],
+        [
+          "--filter-udp={GAME_UDP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=10",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-unknown-udp={BIN}ACTIVE_GAME_UDP.bin",
+          "--dpi-desync-cutoff=n4",
+          "SKIP_IF_NO_GAME_UDP"
+        ]
+      ],
+      "origin": "старый WinZapret"
+    },
+    {
+      "id": "custom",
+      "name": "Custom",
+      "engine": "classic",
+      "desc": "Ваша рабочая стратегия: multisplit+fake по группам (игры, Google, Telegram, Discord, general, ipset-all, GameFilter)",
+      "wf": {
+        "tcp": "80,88,443,5222,2053,2083,2087,2096,8443,25565{GAME_TCP_EXT}",
+        "udp": "443,19294-19344,50000-50100,25565,19132{GAME_UDP_EXT}"
+      },
+      "segments": [
+        [
+          "--filter-tcp=25565",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=25565,19132",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-unknown-udp={BIN}ACTIVE_GAME_UDP.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-google.txt",
+          "--hostlist={LISTS}list-extra.txt",
+          "--hostlist-exclude={LISTS}list-discord-keep.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--hostlist={LISTS}list-extra.txt",
+          "--hostlist-exclude={LISTS}list-discord-keep.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-tcp=80,443,88,5222,8443",
+          "--ipset={LISTS}tg-ips.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--ipset={LISTS}tg-ips.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=19294-19344,50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake",
+          "--dpi-desync-fake-discord={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-fake-stun={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-repeats=6"
+        ],
+        [
+          "--filter-tcp=2053,2083,2087,2096,8443",
+          "--hostlist-domains=discord.media",
+          "--dpi-desync=fake,fakedsplit",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-fakedsplit-pattern=0x00",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--dpi-desync=fake,fakedsplit",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-fakedsplit-pattern=0x00",
+          "--dpi-desync-fake-tls={BIN}stun.bin",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_max_ru.bin"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake,fakedsplit",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-fakedsplit-pattern=0x00",
+          "--dpi-desync-fake-tls={BIN}stun.bin",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_max_ru.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=80,443,8443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake,fakedsplit",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-fakedsplit-pattern=0x00",
+          "--dpi-desync-fake-tls={BIN}stun.bin",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_max_ru.bin"
+        ],
+        [
+          "--filter-tcp={GAME_TCP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake,fakedsplit",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n4",
+          "--dpi-desync-fooling=ts",
+          "--dpi-desync-fakedsplit-pattern=0x00",
+          "--dpi-desync-fake-tls={BIN}stun.bin",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin",
+          "--dpi-desync-fake-http={BIN}tls_clienthello_max_ru.bin",
+          "--dpi-desync-fake-unknown={BIN}stun.bin",
+          "--dpi-desync-fake-unknown={BIN}tls_clienthello_www_google_com.bin",
+          "SKIP_IF_NO_GAME_TCP"
+        ],
+        [
+          "--filter-udp={GAME_UDP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=12",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-unknown-udp={BIN}ACTIVE_GAME_UDP.bin",
+          "--dpi-desync-cutoff=n3",
+          "SKIP_IF_NO_GAME_UDP"
+        ]
+      ],
+      "discordBuiltIn": true
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "engine": "classic",
+      "desc": "Основная стратегия старого WinZapret: multisplit по всем группам + игры",
+      "wf": {
+        "tcp": "80,88,443,5222,2053,2083,2087,2096,8443,25565{GAME_TCP_EXT}",
+        "udp": "443,19294-19344,50000-50100,25565,19132{GAME_UDP_EXT}"
+      },
+      "segments": [
+        [
+          "--filter-tcp=25565",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=25565,19132",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-unknown-udp={BIN}ACTIVE_GAME_UDP.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-google.txt",
+          "--hostlist={LISTS}list-extra.txt",
+          "--hostlist-exclude={LISTS}list-discord-keep.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--hostlist={LISTS}list-extra.txt",
+          "--hostlist-exclude={LISTS}list-discord-keep.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-tcp=80,443,88,5222,8443",
+          "--ipset={LISTS}tg-ips.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n5",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=582",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--ipset={LISTS}tg-ips.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin",
+          "--dpi-desync-cutoff=n4"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=19294-19344,50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake",
+          "--dpi-desync-fake-discord={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-fake-stun={BIN}ACTIVE_DISCORD_UDP.bin",
+          "--dpi-desync-repeats=6"
+        ],
+        [
+          "--filter-tcp=2053,2083,2087,2096,8443",
+          "--hostlist-domains=discord.media",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=681",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--ip-id=zero",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=681",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=568",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=80,443,8443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-seqovl=568",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin"
+        ],
+        [
+          "--filter-tcp={GAME_TCP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-cutoff=n3",
+          "--dpi-desync-split-seqovl=568",
+          "--dpi-desync-split-pos=1",
+          "--dpi-desync-split-seqovl-pattern={BIN}tls_clienthello_4pda_to.bin",
+          "SKIP_IF_NO_GAME_TCP"
+        ],
+        [
+          "--filter-udp={GAME_UDP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=12",
+          "--dpi-desync-any-protocol=1",
+          "--dpi-desync-fake-unknown-udp={BIN}ACTIVE_GAME_UDP.bin",
+          "--dpi-desync-cutoff=n2",
+          "SKIP_IF_NO_GAME_UDP"
+        ]
+      ],
+      "discordBuiltIn": true
+    },
+    {
+      "id": "v72-modern",
+      "name": "V72 Modern",
+      "engine": "classic",
+      "desc": "hostfakesplit + seqovl-паттерны, стратегия v72 (январь 2026, remittor #168)",
+      "wf": {
+        "tcp": "80,443,2053,2083,2087,2096,8443",
+        "udp": "443,50000-50100"
+      },
+      "segments": [
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--dpi-desync=hostfakesplit",
+          "--dpi-desync-hostfakesplit-mod=host=rzd.ru",
+          "--dpi-desync-hostfakesplit-midhost=host-2",
+          "--dpi-desync-split-seqovl=726",
+          "--dpi-desync-fooling=badsum,badseq",
+          "--dpi-desync-badseq-increment=0"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=multisplit",
+          "--dpi-desync-split-pos=1,sniext+1",
+          "--dpi-desync-split-seqovl=1"
+        ],
+        [
+          "--filter-tcp=80",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--dpi-desync=fake,multisplit",
+          "--dpi-desync-split-pos=sld+1",
+          "--dpi-desync-split-seqovl=2"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6"
+        ]
+      ],
+      "discordBuiltIn": false
+    },
+    {
+      "id": "v72-iskra",
+      "name": "V72 Iskra",
+      "engine": "classic",
+      "desc": "fakedsplit + fakeddisorder padencap, ttl=4, repeats=16 (Intersvyaz)",
+      "wf": {
+        "tcp": "80,443,2053,2083,2087,2096,8443",
+        "udp": "443,50000-50100"
+      },
+      "segments": [
+        [
+          "--filter-tcp=80",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fakedsplit",
+          "--dpi-desync-ttl=4",
+          "--dpi-desync-repeats=16"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fakedsplit",
+          "--dpi-desync-split-pos=1,midsld",
+          "--dpi-desync-ttl=4",
+          "--dpi-desync-repeats=16",
+          "--dpi-desync-fake-tls-mod=padencap",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=16",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=443",
+          "--dpi-desync=fakeddisorder",
+          "--dpi-desync-ttl=4",
+          "--dpi-desync-repeats=16",
+          "--dpi-desync-fake-tls-mod=padencap"
+        ],
+        [
+          "--filter-udp=50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake"
+        ]
+      ],
+      "discordBuiltIn": false
+    },
+    {
+      "id": "v72-mgts",
+      "name": "V72 MGTS",
+      "engine": "classic",
+      "desc": "udplen QUIC + fakedsplit padencap, autottl, md5sig/badseq (MGTS)",
+      "wf": {
+        "tcp": "80,443",
+        "udp": "443,50000-50100"
+      },
+      "segments": [
+        [
+          "--filter-udp=443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-udplen-increment=10",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-udplen-pattern=0xDEADBEEF",
+          "--dpi-desync-fake-quic={BIN}quic_initial_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=80",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-autottl=2",
+          "--dpi-desync-fooling=md5sig",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-tcp=443",
+          "--hostlist={LISTS}bypass-strong.txt",
+          "--hostlist={LISTS}bypass-active.txt",
+          "--dpi-desync=fake",
+          "--dpi-desync-autottl=2",
+          "--dpi-desync-repeats=6",
+          "--dpi-desync-fooling=badseq",
+          "--dpi-desync-fake-tls={BIN}tls_clienthello_www_google_com.bin"
+        ],
+        [
+          "--filter-udp=50000-50100",
+          "--filter-l7=discord,stun",
+          "--dpi-desync=fake",
+          "--dpi-desync-repeats=6"
+        ]
+      ],
+      "discordBuiltIn": false
+    },
+    {
+      "id": "flowseal-desktop",
+      "name": "Flowseal Desktop",
+      "engine": "lua",
+      "desc": "Точная копия вашей рабочей команды с рабочего стола (Flowseal 2.0.0): fake+multisplit с tcp_seq/ack-подменой, udplen QUIC, multidisorder googlevideo",
+      "luaInit": [
+        "{LUA}wssize-compensate.lua",
+        "{LUA}wssize-retry.lua",
+        "{LUA}blobs.lua",
+        "{LUA}zapret-lib.lua",
+        "{LUA}zapret-antidpi.lua"
+      ],
+      "wf": {
+        "tcpOut": "80,443,2053,2083,2087,2096,8443{GAME_TCP_EXT}",
+        "udpOut": "443,19294-19344,50000-50100{GAME_UDP_EXT}"
+      },
+      "preArgs": [
+        "--chdir",
+        "--wf-tcp-empty=1",
+        "--ipcache-hostname=1",
+        "--blob=zero4:0x00000000"
+      ],
+      "segments": [
+        [
+          "--template=i",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt"
+        ],
+        [
+          "--template=h",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--import=i"
+        ],
+        [
+          "--name=GooglevideoWS",
+          "--filter-tcp=443",
+          "--hostlist-domains=googlevideo.com",
+          "--payload=all",
+          "--in-range=-s1",
+          "--lua-desync=wssize_first_retry",
+          "--lua-desync=wssize_compensate",
+          "--in-range=x",
+          "--lua-desync=wssize:wsize=1:scale=1",
+          "--payload=tls_client_hello",
+          "--lua-desync=multidisorder:pos=1,midsld-1:ip_id=zero"
+        ],
+        [
+          "--name=Domain Quic",
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--import=h",
+          "--payload=quic_initial",
+          "--lua-desync=fake:blob=quic_google2:repeats=2",
+          "--lua-desync=fake:blob=quic_google3:repeats=1",
+          "--lua-desync=udplen:increment=32:min=1200:max=1300"
+        ],
+        [
+          "--name=Discord Voice",
+          "--filter-udp=19294-19344,50000-50100",
+          "--filter-l7=discord,stun",
+          "--payload=discord_ip_discovery,stun",
+          "--lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6"
+        ],
+        [
+          "--name=Discord Media",
+          "--filter-tcp=2053,2083,2087,2096,8443",
+          "--hostlist-domains=discord.media",
+          "--payload=tls_client_hello",
+          "--lua-desync=fake:blob=tls_google:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit"
+        ],
+        [
+          "--name=Youtube",
+          "--filter-tcp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--payload=tls_client_hello",
+          "--lua-desync=fake:blob=zero4:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=11",
+          "--lua-desync=fake:blob=tls_google3:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=6",
+          "--lua-desync=multisplit:pos=1,sld,sld+3,endhost-1:seqovl=600:seqovl_pattern=tls_google3:ip_id=zero"
+        ],
+        [
+          "--name=Domain TLS",
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--import=h",
+          "--payload=tls_client_hello",
+          "--lua-desync=fake:blob=stun:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=fake:blob=tls_google:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit",
+          "--payload=http_req",
+          "--lua-desync=fake:blob=tls_sferum:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit"
+        ],
+        [
+          "--name=IP Quic",
+          "--filter-udp=443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=h",
+          "--payload=quic_initial",
+          "--lua-desync=fake:blob=quic_google:repeats=6"
+        ],
+        [
+          "--name=IP TLS",
+          "--filter-tcp=80,443,8443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=h",
+          "--payload=tls_client_hello",
+          "--lua-desync=fake:blob=stun:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=fake:blob=tls_google:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit",
+          "--payload=http_req",
+          "--lua-desync=fake:blob=tls_sferum:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit"
+        ],
+        [
+          "--name=GameFilter TCP",
+          "--filter-tcp={GAME_TCP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=i",
+          "--out-range=-n3",
+          "--payload=tls_client_hello",
+          "--lua-desync=fake:blob=stun:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=fake:blob=tls_google:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit",
+          "--payload=http_req",
+          "--lua-desync=fake:blob=tls_sferum:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6",
+          "--lua-desync=multisplit",
+          "--payload=unknown",
+          "--lua-desync=fake:blob=stun:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6:payload=all",
+          "--lua-desync=fake:blob=tls_google:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6:payload=all",
+          "--lua-desync=multisplit:payload=all",
+          "SKIP_IF_NO_GAME_TCP"
+        ],
+        [
+          "--name=GameFilter UDP",
+          "--filter-udp={GAME_UDP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=i",
+          "--out-range=-n2",
+          "--payload=all",
+          "--lua-desync=fake:blob=ACTIVE_GAME:repeats=10:payload=all",
+          "SKIP_IF_NO_GAME_UDP"
+        ]
+      ],
+      "discordBuiltIn": true
+    },
+    {
+      "id": "flowseal",
+      "wf": {
+        "tcp": "80,443,2053,2083,2087,2096,8443{GAME_TCP_EXT}",
+        "udp": "443,19294-19344,50000-50100{GAME_UDP_EXT}"
+      },
+      "segments": [
+        [
+          "--wf-tcp-empty=1",
+          "--ipcache-hostname=1",
+          "--lua-init=@{LUA}wssize-compensate.lua",
+          "--lua-init=@{LUA}wssize-retry.lua"
+        ],
+        [
+          "--template=i",
+          "--ipset-exclude={LISTS}ipset-exclude.txt",
+          "--ipset-exclude={LISTS}ipset-exclude-user.txt"
+        ],
+        [
+          "--template=h",
+          "--hostlist-exclude={LISTS}list-exclude.txt",
+          "--hostlist-exclude={LISTS}list-exclude-user.txt",
+          "--import=i"
+        ],
+        [
+          "--name=GooglevideoWS",
+          "--filter-tcp=443",
+          "--hostlist-domains=googlevideo.com",
+          "--payload=all",
+          "--in-range=-s1",
+          "--lua-desync=wssize_first_retry",
+          "--lua-desync=wssize_compensate",
+          "--in-range=x",
+          "--lua-desync=wssize:wsize=1:scale=1",
+          "--payload=tls_client_hello"
+        ],
+        [
+          "--name=Domain Quic",
+          "--filter-udp=443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--import=h",
+          "--payload=quic_initial",
+          "--lua-desync=fake:blob=quic_google:repeats=6"
+        ],
+        [
+          "--name=Discord Voice",
+          "--filter-udp=19294-19344,50000-50100",
+          "--filter-l7=discord,stun",
+          "--payload=discord_ip_discovery,stun",
+          "--lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6"
+        ],
+        [
+          "--name=Discord Media",
+          "--filter-tcp=2053,2083,2087,2096,8443",
+          "--hostlist-domains=discord.media",
+          "--payload=tls_client_hello",
+          "--lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_google"
+        ],
+        [
+          "--name=Youtube",
+          "--filter-tcp=443",
+          "--hostlist={LISTS}list-google.txt",
+          "--payload=tls_client_hello",
+          "--lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_google:ip_id=zero"
+        ],
+        [
+          "--name=Domain TLS",
+          "--filter-tcp=80,443",
+          "--hostlist={LISTS}list-general.txt",
+          "--hostlist={LISTS}list-general-user.txt",
+          "--import=h",
+          "--payload=tls_client_hello,http_req",
+          "--lua-desync=multisplit:pos=1:seqovl=568:seqovl_pattern=tls_4pda"
+        ],
+        [
+          "--name=IP Quic",
+          "--filter-udp=443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=h",
+          "--payload=quic_initial",
+          "--lua-desync=fake:blob=quic_google:repeats=6"
+        ],
+        [
+          "--name=IP TLS",
+          "--filter-tcp=80,443,8443",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=h",
+          "--payload=tls_client_hello,http_req",
+          "--lua-desync=multisplit:pos=1:seqovl=568:seqovl_pattern=tls_4pda"
+        ],
+        [
+          "--name=GameFilter TCP",
+          "--filter-tcp={GAME_TCP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=i",
+          "--out-range=-n3",
+          "--payload=all",
+          "--lua-desync=multisplit:pos=1:seqovl=568:seqovl_pattern=tls_4pda:payload=all",
+          "SKIP_IF_NO_GAME_TCP"
+        ],
+        [
+          "--name=GameFilter UDP",
+          "--filter-udp={GAME_UDP}",
+          "--ipset={LISTS}ipset-all.txt",
+          "--import=i",
+          "--out-range=-n2",
+          "--payload=all",
+          "--lua-desync=fake:blob=ACTIVE_GAME:repeats=12:payload=all",
+          "SKIP_IF_NO_GAME_UDP"
+        ]
+      ],
+      "name": "Flowseal Lua",
+      "engine": "lua",
+      "desc": "Свежий движок Flowseal 2.0.0: Lua-профили (fake google QUIC, multisplit TLS, Discord voice/media, YoutubeWS)",
+      "luaInit": [
+        "{LUA}blobs.lua",
+        "{LUA}zapret-lib.lua",
+        "{LUA}zapret-antidpi.lua"
+      ],
+      "discordBuiltIn": true
+    }
+  ],
+  "autopilotPool": [
+    "flowseal-desktop",
+    "fq-oct26",
+    "alt13",
+    "custom",
+    "general",
+    "flowseal",
+    "v72-modern",
+    "v72-iskra",
+    "v72-mgts"
+  ],
+  "targets": [
+    {
+      "id": "discord",
+      "title": "Discord",
+      "url": "https://discord.com/api/v10/gateway",
+      "expect": [
+        200
+      ],
+      "weight": 3
+    },
+    {
+      "id": "youtube",
+      "title": "YouTube",
+      "url": "https://www.youtube.com/generate_204",
+      "expect": [
+        200,
+        204
+      ],
+      "weight": 3
+    },
+    {
+      "id": "telegram",
+      "title": "Telegram",
+      "url": "https://api.telegram.org/",
+      "expect": [
+        404
+      ],
+      "weight": 2,
+      "extra": true
+    },
+    {
+      "id": "steam",
+      "title": "Steam",
+      "url": "https://store.steampowered.com/",
+      "expect": [
+        200,
+        302
+      ],
+      "weight": 1,
+      "extra": true
+    }
+  ]
+}

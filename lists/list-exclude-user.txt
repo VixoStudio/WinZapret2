@@ -1,0 +1,9 @@
+# Firefox IP Protection (VPN) + Mozilla: never desync these hosts
+mozilla.org
+mozilla.com
+mozilla.net
+mozilla.org.uk
+firefox.com
+firefox.net
+mozilla.cloudflare-dns.com
+fastly-masque.net
