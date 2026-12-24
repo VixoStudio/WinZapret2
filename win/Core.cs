@@ -16,7 +16,7 @@ public static class AppPaths
     public static string EngineLogFile => Path.Combine(Logs, "engine.log");
     public static string CatalogFile => Path.Combine(Root, "server", "catalog.json");
     public static string IconFile => Path.Combine(Root, "assets", "icon.ico");
-    public const string AppVersion = "38.4.0";
+    public const string AppVersion = "38.5.0";
 }
 
 public class EngineState

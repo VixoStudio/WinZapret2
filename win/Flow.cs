@@ -104,8 +104,21 @@ public static class Flow
                 await Task.Run(() => Engine.Stop(St, quiet: true));
             }
 
+            // no general internet at all (boot/DHCP not ready, cable unplugged)?
+            // scanning the pool for 20+ seconds makes no sense -> fail fast, honestly
+            if (!await GeneralInternetAsync())
+            {
+                await Task.Run(() => Engine.Stop(St, quiet: true));
+                Phase = "failed";
+                ActivePreset = null;
+                AddLog("Нет доступа в интернет — проверьте подключение");
+                Log.Write("подключение: общего доступа в интернет нет, автоподбор отменён");
+                return;
+            }
+
             // ---------- AUTOPILOT: scan pool, pick the lowest ping ----------
             var passed = new List<(string id, long score)>();
+            bool excellent = false;
             foreach (var id in Catalog.Data.AutopilotPool)
             {
                 if (Catalog.Find(id) == null) continue;
@@ -116,9 +129,11 @@ public static class Flow
                 {
                     passed.Add((id, r.score));
                     AddLog($"{Catalog.NameOf(id)}: {r.score} мс");
+                    if (r.score <= 40) excellent = true;   // already great - no need to scan the rest
                 }
                 else AddLog($"не прошла: {Catalog.NameOf(id)}");
                 await Task.Run(() => Engine.Stop(St, quiet: true));
+                if (excellent) break;
             }
 
             if (passed.Count > 0)
@@ -187,6 +202,15 @@ public static class Flow
         return (ok, score);
     }
 
+    // plain internet availability (no bypass needed for these two endpoints)
+    static async Task<bool> GeneralInternetAsync()
+    {
+        var a = await Net.HttpGetAsync("https://cp.cloudflare.com/generate_204", new[] { 204, 200 }, 1400);
+        if (a.Ok) return true;
+        var b = await Net.HttpGetAsync("https://connectivitycheck.gstatic.com/generate_204", new[] { 204, 200 }, 1400);
+        return b.Ok;
+    }
+
     // probe-until-ready loop: replaces fixed 6s warmup, a working strategy
     // answers in ~0.4-1.2s, a dead one is rejected by maxWaitMs.
     static async Task<(bool ok, long score)> WaitKeysAsync(int perTryTimeoutMs, int maxWaitMs)
@@ -249,17 +273,17 @@ public static class Flow
                 return;
             }
 
-            if (Phase == "connected" && Engine.Running && !VpnPaused && (DateTime.Now - _lastWatch).TotalSeconds >= 25)
+            if (Phase == "connected" && Engine.Running && !VpnPaused && (DateTime.Now - _lastWatch).TotalSeconds >= 30)
             {
                 _lastWatch = DateTime.Now;
                 var ok = (await ProbeKeysAsync()).ok;
                 if (ok) _failStreak = 0;
-                else if (++_failStreak >= 2)
+                else if (++_failStreak >= 3)
                 {
                     _failStreak = 0;
-                    Log.Write("контрольная проверка не прошла — перезапускаю автоподбор");
+                    Log.Write("контрольная проверка не прошла 3 раза — перезапускаю подключение");
                     _tickBusy = false;
-                    await ConnectAsync(null, true);
+                    await ConnectAsync(null, false);
                     return;
                 }
             }

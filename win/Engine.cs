@@ -128,14 +128,13 @@ public static class Engine
         int? pid = Pid;
         if (_proc != null)
         {
-            try { if (!_proc.HasExited) { _proc.Kill(true); _proc.WaitForExit(3000); } } catch { }
+            try { if (!_proc.HasExited) { _proc.Kill(true); _proc.WaitForExit(1200); } } catch { }
             _proc = null;
         }
         _adoptedPid = null;
         if (pid != null && IsAlive(pid.Value))
         {
-            try { using var p = Process.GetProcessById(pid.Value); p.Kill(true); } catch { }
-            try { using var p = Process.GetProcessById(pid.Value); p.WaitForExit(3000); } catch { }
+            try { using var p = Process.GetProcessById(pid.Value); p.Kill(true); p.WaitForExit(1200); } catch { }
         }
         if (st != null)
         {
