@@ -140,7 +140,7 @@ public class MainForm : Form
                     try { idx = WaitHandle.WaitAny(waits); } catch { break; }
                     if (idx == 1)
                     {
-                        try { BeginInvoke((Action)ExitApp); } catch { }
+                        try { BeginInvoke((Action)(() => ExitApp())); } catch { }
                         break;
                     }
                     if (idx == 2)
@@ -250,7 +250,7 @@ public class MainForm : Form
         _footState = new Label { Text = "Защита выключена", Font = Ui.Small, ForeColor = Ui.Text2, AutoSize = true, BackColor = Color.Transparent };
         _footVer = new Label { Text = "v" + AppPaths.AppVersion, Font = Ui.Mono, ForeColor = Ui.Text3, AutoSize = true, BackColor = Color.Transparent };
         _exitLink = new Label { Text = "Выход", Font = Ui.Small, ForeColor = Ui.Text3, AutoSize = true, Cursor = Cursors.Hand, BackColor = Color.Transparent };
-        _exitLink.Click += (s, e) => ExitApp();
+        _exitLink.Click += (s, e) => ExitApp("кнопка «Выход»");
         _side.Controls.AddRange(new Control[] { _footDot, _footState, _footVer, _exitLink });
     }
 
@@ -597,12 +597,15 @@ public class MainForm : Form
         menu.Renderer = renderer;
         _trayStatus = new ToolStripMenuItem("—") { Enabled = false };
         _trayToggle = new ToolStripMenuItem("Подключить защиту", null, (s, e) => { _ = OnPowerClick(); });
+        var mOpen = new ToolStripMenuItem("Открыть окно", null, (s, e) => ShowFromTray()) { Font = new Font(Ui.Base, FontStyle.Bold) };
+        var mExit = new ToolStripMenuItem("Выход", null, (s, e) => ExitApp("меню трея"));
+        // safe order: first item opens the window (a quick click on the tray menu is harmless),
+        // the destructive "Выход" sits alone at the bottom behind a separator
+        menu.Items.Add(mOpen);
+        menu.Items.Add(_trayToggle);
         menu.Items.Add(_trayStatus);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(_trayToggle);
-        menu.Items.Add("Открыть окно", null, (s, e) => ShowFromTray());
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Выход", null, (s, e) => ExitApp());
+        menu.Items.Add(mExit);
         menu.Opening += (s, e) =>
         {
             bool on = Flow.Phase == "connected" && Engine.Running && !Flow.VpnPaused;
@@ -615,6 +618,8 @@ public class MainForm : Form
             _trayToggle.Enabled = !busy;
         };
         _tray.ContextMenuStrip = menu;
+        // single left-click on the tray icon shows the panel; right-click = menu
+        _tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
         _tray.DoubleClick += (s, e) => ShowFromTray();
         _trayMenu = menu;
     }
@@ -643,10 +648,19 @@ public class MainForm : Form
         Log.Write("окно показано из трея", persist: false);
     }
 
-    void ExitApp()
+    void ExitApp(string reason = "")
     {
         if (_exiting) return;
+        if (reason.Length > 0)
+        {
+            Log.Write($"выход запрошен: {reason}");
+            var r = MessageBox.Show(
+                "Остановить защиту и выйти из WinZapret 2?\r\n\r\nЧтобы просто скрыть окно — нажмите крестик: защита продолжит работать в трее.",
+                "WinZapret 2", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (r != DialogResult.Yes) { Log.Write("выход отменён"); return; }
+        }
         _exiting = true;
+        Log.Write("выход: " + (reason.Length > 0 ? reason : "событие --exit"));
         try { _timer.Stop(); } catch { }
         try { Engine.Stop(Flow.St); } catch { }
         try { _tray.Visible = false; _tray.Dispose(); } catch { }
